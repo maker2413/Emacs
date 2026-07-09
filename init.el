@@ -189,6 +189,7 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
  '((emacs-lisp . t)
    (shell . t)
    (python . t)
+   (julia . t)
    (jupyter . t)))
 
 (use-package org-auto-tangle

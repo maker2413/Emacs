@@ -329,13 +329,14 @@ appropriate elisp files. I will cover how this is done further in this document.
 
     With ~jupyter~ setup we can define our org-babel languages we want to support:
     #+begin_src emacs-lisp
-     (org-babel-do-load-languages
-      'org-babel-load-languages
-      '((emacs-lisp . t)
-        (shell . t)
-        (python . t)
-        (jupyter . t)))
-   #+end_src
+      (org-babel-do-load-languages
+       'org-babel-load-languages
+       '((emacs-lisp . t)
+         (shell . t)
+         (python . t)
+         (julia . t)
+         (jupyter . t)))
+    #+end_src
 
    I have started using the ~auto-tangle~ package to automatically tangle org
    files. Since this is a newer addition I am trying out I still keep the above
