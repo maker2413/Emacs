@@ -1,3 +1,5 @@
+;;; init.el --- Personal configuration -*- lexical-binding: t; -*-
+
 ;; -----------------------------------------------------------------------------
 ;; Note this file is generated from the README.org file. Any changes made to
 ;; this file will be wiped when new changes are added to the README.org. Please
@@ -82,11 +84,6 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 (use-package ef-themes
   :init (load-theme 'ef-light t))
 
-;(load-theme 'whiteboard t)
-
-;(use-package afternoon
-  ;:init (load-theme 'afternoon t))
-
 ;(use-package doom-themes
   ;:init (load-theme 'doom-palenight t))
 
@@ -100,22 +97,6 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 
 (use-package rainbow-delimiters
   :hook (prog-mode . rainbow-delimiters-mode))
-
-(use-package which-key
-  :init (which-key-mode t)
-  :diminish
-  :config
-  (setq which-key-idls-delay 0.5))
-
-(use-package helpful
-  :custom
-  (counsel-describe-function-function #'helpful-callable)
-  (counsel-describe-variable-function #'helpful-variable)
-  :bind
-  ([remap describe-function] . counsel-describe-function)
-  ([remap describe-command] . helpful-command)
-  ([remap describe-variable] . counsel-describe-variable)
-  ([remap describe-key] . helpful-key))
 
 (use-package ivy
   :diminish
@@ -176,21 +157,12 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
           (lambda ()
             (add-hook 'after-save-hook #'org-babel-tangle-config)))
 
-(use-package jupyter)
-
-;; This environment variable needs to be set for jupyter to load properly
-(setenv "PYDEVD_DISABLE_FILE_VALIDATION" "1" 1)
-
-;;(setq python-shell-interpreter "ipython"
-;;      python-shell-interpreter-args "-i --simple-prompt")
-
 (org-babel-do-load-languages
  'org-babel-load-languages
  '((emacs-lisp . t)
    (shell . t)
    (python . t)
-   (julia . t)
-   (jupyter . t)))
+   (julia . t)))
 
 (use-package org-auto-tangle
   :hook (org-mode . org-auto-tangle-mode))
@@ -219,7 +191,6 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 (add-to-list 'org-structure-template-alist '("ja" . "src java"))
 (add-to-list 'org-structure-template-alist '("js" . "src javascript"))
 (add-to-list 'org-structure-template-alist '("json" . "src json"))
-(add-to-list 'org-structure-template-alist '("ju" . "src jupyter-python"))
 (add-to-list 'org-structure-template-alist '("jl" . "src julia"))
 (add-to-list 'org-structure-template-alist '("li" . "src lisp"))
 (add-to-list 'org-structure-template-alist '("sh" . "src shell"))
@@ -440,18 +411,17 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 (defun pyenv-pyright-config ()
   "Write a 'pyrightconfig.json' file with pyenv environment"
   (interactive)
-  (setq current-dir (nth 1 (split-string (pwd) " ")))
-  (setq pyenv-file (concat current-dir ".python-version"))
-  (if (file-exists-p pyenv-file)
-      (let* ((venv (f-read-text pyenv-file))
-             (venvPath (file-truename "~/.pyenv/versions"))
-             (out-file (concat current-dir "pyrightconfig.json"))
-             (out-contents (json-encode
-                            (list :venvPath venvPath :venv
-                                  (substring venv 0 -1)))))
-        (with-temp-file out-file (insert out-contents)))
-    (message "No .python-version in current directory, skipping..."))
-  )
+  (let* ((current-dir (nth 1 (split-string (pwd) " ")))
+         (pyenv-file (concat current-dir ".python-version")))
+    (if (file-exists-p pyenv-file)
+        (let* ((venv (f-read-text pyenv-file))
+               (venvPath (file-truename "~/.pyenv/versions"))
+               (out-file (concat current-dir "pyrightconfig.json"))
+               (out-contents (json-encode
+                              (list :venvPath venvPath :venv
+                                    (substring venv 0 -1)))))
+          (with-temp-file out-file (insert out-contents)))
+      (message "No .python-version in current directory, skipping..."))))
 
 ;; Add hook to python-mode for lsp
 (add-hook 'python-mode-hook #'lsp-deferred)
@@ -471,6 +441,9 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
                      (setq-local lsp-enable-text-document-color nil)
                      (lsp-deferred)
                      (add-hook 'before-save-hook #'lsp-format-buffer nil t))))
+
+(with-eval-after-load 'ob-julia
+  (require 'ess-julia))
 
 ;; jsonnet-language-server -- LSP registration for Emacs lsp-mode.
 ;; Commentary:

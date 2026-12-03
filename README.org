@@ -10,6 +10,8 @@ appropriate elisp files. I will cover how this is done further in this document.
   and enabling and disabling menus and toolbars. First lets define a heading to
   explain that our =init.el= file is being generated from this org file:
   #+begin_src emacs-lisp
+    ;;; init.el --- Personal configuration -*- lexical-binding: t; -*-
+
     ;; -----------------------------------------------------------------------------
     ;; Note this file is generated from the README.org file. Any changes made to
     ;; this file will be wiped when new changes are added to the README.org. Please
@@ -134,17 +136,6 @@ appropriate elisp files. I will cover how this is done further in this document.
        :init (load-theme 'ef-light t))
    #+end_src
 
-   I also used to use the built-in ~whiteboard~ theme:
-   #+begin_src emacs-lisp
-     ;(load-theme 'whiteboard t)
-   #+end_src
-
-   I used to use the ~afternoon~ theme for my emacs config:
-   #+begin_src emacs-lisp
-     ;(use-package afternoon
-       ;:init (load-theme 'afternoon t))
-   #+end_src
-
    I also used to use the palenight theme from the ~doom-themes~ package in my
    emacs configuration:
    #+begin_src emacs-lisp
@@ -176,42 +167,11 @@ appropriate elisp files. I will cover how this is done further in this document.
      (use-package diminish)
    #+end_src
 
-   I used to use the ~rainbow-delimiters~ package to color code parenthesis and
-   braces to tell them apart. I'm still on the fence about using this package so
-   I am including it commented out:
+   I like to use the ~rainbow-delimiters~ package to color code parenthesis and
+   braces to tell them apart:
    #+begin_src emacs-lisp
      (use-package rainbow-delimiters
        :hook (prog-mode . rainbow-delimiters-mode))
-   #+end_src
-
-** Helper Packages
-   I use ~which-key~ in my configuration to display the possible keybindings
-   available to me when I start typing a command. I think this helps me a lot
-   without having to memorize every keybinding in emacs. I also use
-   ~use-package~'s keywords to allow ~diminish~ to hide this minor mode from
-   being displayed in the mode line display and to configure the delay before
-   ~which-key~ shows the possible keybindings available:
-   #+begin_src emacs-lisp
-     (use-package which-key
-       :init (which-key-mode t)
-       :diminish
-       :config
-       (setq which-key-idls-delay 0.5))
-   #+end_src
-
-   I also use the ~helpful~ package to provide more contextual information when
-   running help commands in emacs:
-*** TODO Describe these bindings and custom functions!
-   #+begin_src emacs-lisp
-     (use-package helpful
-       :custom
-       (counsel-describe-function-function #'helpful-callable)
-       (counsel-describe-variable-function #'helpful-variable)
-       :bind
-       ([remap describe-function] . counsel-describe-function)
-       ([remap describe-command] . helpful-command)
-       ([remap describe-variable] . counsel-describe-variable)
-       ([remap describe-key] . helpful-key))
    #+end_src
 
 ** Ivy Software Configuration
@@ -228,7 +188,7 @@ appropriate elisp files. I will cover how this is done further in this document.
        (ivy-mode 1))
    #+end_src
 
-   With ~ivy~ installed we did also get the ~counsel~ and ~swiper~ packages
+   With ~ivy~ installed I did also get the ~counsel~ and ~swiper~ packages
    included, however I am going to use ~use-package~'s keywords to set some
    bindings for counsel functions:
    #+begin_src emacs-lisp
@@ -313,29 +273,14 @@ appropriate elisp files. I will cover how this is done further in this document.
                  (add-hook 'after-save-hook #'org-babel-tangle-config)))
     #+end_src
 
-    I like to use the ~jupyter~ package to enable using jupyter notebooks for
-    python research. Unfortunately for this to be configured properly for
-    org-babel it has to be installed before it can be enabled so I am installing
-    it here as opposed to do in the language servers block of this file:
-    #+begin_src emacs-lisp
-      (use-package jupyter)
-
-      ;; This environment variable needs to be set for jupyter to load properly
-      (setenv "PYDEVD_DISABLE_FILE_VALIDATION" "1" 1)
-
-      ;;(setq python-shell-interpreter "ipython"
-      ;;      python-shell-interpreter-args "-i --simple-prompt")
-    #+end_src
-
-    With ~jupyter~ setup we can define our org-babel languages we want to support:
+    We can define our org-babel languages we want to support:
     #+begin_src emacs-lisp
       (org-babel-do-load-languages
        'org-babel-load-languages
        '((emacs-lisp . t)
          (shell . t)
          (python . t)
-         (julia . t)
-         (jupyter . t)))
+         (julia . t)))
     #+end_src
 
    I have started using the ~auto-tangle~ package to automatically tangle org
@@ -352,7 +297,6 @@ appropriate elisp files. I will cover how this is done further in this document.
    #+begin_src emacs-lisp :exports none
      (add-hook 'org-babel-after-execute-hook 'org-redisplay-inline-images)
    #+end_src
-
 
 ** Org Bullets
    The ~org-bullets~ packages simply allows us to "clean" up the ~*~ characters
@@ -391,7 +335,6 @@ appropriate elisp files. I will cover how this is done further in this document.
      (add-to-list 'org-structure-template-alist '("ja" . "src java"))
      (add-to-list 'org-structure-template-alist '("js" . "src javascript"))
      (add-to-list 'org-structure-template-alist '("json" . "src json"))
-     (add-to-list 'org-structure-template-alist '("ju" . "src jupyter-python"))
      (add-to-list 'org-structure-template-alist '("jl" . "src julia"))
      (add-to-list 'org-structure-template-alist '("li" . "src lisp"))
      (add-to-list 'org-structure-template-alist '("sh" . "src shell"))
@@ -699,18 +642,17 @@ appropriate elisp files. I will cover how this is done further in this document.
       (defun pyenv-pyright-config ()
         "Write a 'pyrightconfig.json' file with pyenv environment"
         (interactive)
-        (setq current-dir (nth 1 (split-string (pwd) " ")))
-        (setq pyenv-file (concat current-dir ".python-version"))
-        (if (file-exists-p pyenv-file)
-            (let* ((venv (f-read-text pyenv-file))
-                   (venvPath (file-truename "~/.pyenv/versions"))
-                   (out-file (concat current-dir "pyrightconfig.json"))
-                   (out-contents (json-encode
-                                  (list :venvPath venvPath :venv
-                                        (substring venv 0 -1)))))
-              (with-temp-file out-file (insert out-contents)))
-          (message "No .python-version in current directory, skipping..."))
-        )
+        (let* ((current-dir (nth 1 (split-string (pwd) " ")))
+               (pyenv-file (concat current-dir ".python-version")))
+          (if (file-exists-p pyenv-file)
+              (let* ((venv (f-read-text pyenv-file))
+                     (venvPath (file-truename "~/.pyenv/versions"))
+                     (out-file (concat current-dir "pyrightconfig.json"))
+                     (out-contents (json-encode
+                                    (list :venvPath venvPath :venv
+                                          (substring venv 0 -1)))))
+                (with-temp-file out-file (insert out-contents)))
+            (message "No .python-version in current directory, skipping..."))))
 
       ;; Add hook to python-mode for lsp
       (add-hook 'python-mode-hook #'lsp-deferred)
@@ -738,6 +680,9 @@ appropriate elisp files. I will cover how this is done further in this document.
                            (setq-local lsp-enable-text-document-color nil)
                            (lsp-deferred)
                            (add-hook 'before-save-hook #'lsp-format-buffer nil t))))
+
+      (with-eval-after-load 'ob-julia
+        (require 'ess-julia))
     #+end_src
 
 *** Jsonnet Language Server

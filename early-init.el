@@ -12,3 +12,5 @@
   (require 'fringe)
   (set-fringe-mode 10)
   (menu-bar-mode -1))
+
+(setq site-run-file nil)
