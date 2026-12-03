@@ -13,4 +13,15 @@
   (set-fringe-mode 10)
   (menu-bar-mode -1))
 
+(setq gc-cons-threshold (* 100 1024 1024))
+(add-hook 'emacs-startup-hook
+          (lambda () (setq gc-cons-threshold (* 16 1024 1024))))
+
+(when (featurep 'native-compile)
+  ;; Silence background native-comp warnings from third-party packages
+  (setq native-comp-async-report-warnings-errors 'silent))
+
 (setq site-run-file nil)
+(setq inhibit-default-init t)
+
+(add-to-list 'warning-suppress-types '(files))
