@@ -142,21 +142,6 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 (setq org-src-fontify-natively t)
 (setq org-confirm-babel-evaluate nil)
 
-;; Automatically tangle our Emacs.org config file when we save it
-(defun org-babel-tangle-config ()
-  (when (or (string-equal (buffer-file-name)
-                          (expand-file-name "~/.config/emacs/README.org"))
-            (string-equal (buffer-file-name)
-                          (expand-file-name "~/.config/emacs/exwm/README.org")))
-    ;; Dynamic scoping to the rescue
-    (let ((org-confirm-babel-evaluate nil))
-      (org-babel-tangle))))
-
-;; Run org-babel-tangle-config function after save of org file
-(add-hook 'org-mode-hook
-          (lambda ()
-            (add-hook 'after-save-hook #'org-babel-tangle-config)))
-
 (org-babel-do-load-languages
  'org-babel-load-languages
  '((emacs-lisp . t)
@@ -287,9 +272,11 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
       (concat "${title:*} "
               (propertize "${tags:20}" 'face 'org-tag)))
 
-(use-package org-roam-ui)
+(use-package org-roam-ui
+  :defer t)
 
-(use-package weblorg)
+(use-package weblorg
+  :defer t)
 
 (add-hook 'markdown-mode-hook 'flyspell-mode)
 
@@ -297,9 +284,9 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
           (lambda()
             (setq tab-width 2)
             (setq css-indent-offset 2)))
-(add-hook 'css-mode-hook 'lsp)
+(add-hook 'css-mode-hook #'lsp-deferred)
 
-(add-hook 'html-mode-hook 'lsp)
+(add-hook 'html-mode-hook #'lsp-deferred)
 
 ;; add support for "gohtml" files
 (setq web-mode-engines-alist
@@ -310,7 +297,7 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
           (lambda()
             (setq tab-width 2)
             (setq js-indent-level 2)))
-(add-hook 'js-mode-hook 'lsp)
+(add-hook 'js-mode-hook #'lsp-deferred)
 
 (use-package docker-compose-mode)
 
@@ -324,8 +311,6 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 
 (use-package yasnippet)
 
-(use-package jsonnet-mode)
-
 (use-package json-mode)
 
 (use-package mermaid-mode)
@@ -333,9 +318,6 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 (use-package lua-mode)
 
 (use-package go-mode)
-
-(use-package odin-mode
-  :vc (:url "https://github.com/mattt-b/odin-mode"))
 
 (use-package zig-mode)
 
@@ -354,6 +336,7 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
   :hook (lsp-mode . lsp-mode-setup)
   :init
   (setq lsp-keymap-prefix "C-;")
+  (setq read-process-output-max (* 1024 1024)) ;; 1MB for faster LSP JSON-RPC
   :config
   (lsp-enable-which-key-integration t))
 
@@ -370,7 +353,7 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 ;; Set tab width and before-save-hook for go-mode
 (add-hook 'go-mode-hook
           (lambda ()
-            (add-hook 'before-save-hook 'gofmt-before-save)
+            (add-hook 'before-save-hook #'gofmt-before-save nil t)
             (setq tab-width 4)
             (setq indent-tabs-mode 1)))
 
@@ -399,7 +382,7 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
          ("<tab>" . company-indent-or-complete-common))
   :custom
   (company-minimum-prefix-length 1)
-  (company-idle-delay 0.0))
+  (company-idle-delay 0.2))
 
 (use-package company-box
   :hook (company-mode . company-box-mode))
@@ -445,47 +428,12 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 (with-eval-after-load 'ob-julia
   (require 'ess-julia))
 
-;; jsonnet-language-server -- LSP registration for Emacs lsp-mode.
-;; Commentary:
-;; Code:
-(require 'jsonnet-mode)
-(require 'lsp-mode)
-
-(defcustom lsp-jsonnet-executable "jsonnet-language-server"
-  "Command to start the Jsonnet language server."
-  :group 'lsp-jsonnet
-  :risky t
-  :type 'file)
-
-;; Configure lsp-mode language identifiers.
-(add-to-list 'lsp-language-id-configuration '(jsonnet-mode . "jsonnet"))
-(add-to-list 'lsp-language-id-configuration '(jsonnet-mode . "libsonnet"))
-
-;; Register jsonnet-language-server with the LSP client.
-(lsp-register-client
- (make-lsp-client
-  :new-connection (lsp-stdio-connection (lambda () lsp-jsonnet-executable))
-  :activation-fn (lsp-activate-on (and "jsonnet" "libsonnet"))
-  :server-id 'jsonnet))
-
-;; Start the language server whenever jsonnet-mode is used.
-(add-hook 'jsonnet-mode-hook #'lsp-deferred)
-
-(provide 'jsonnet-language-server)
-;;; jsonnet-language-server.el ends here
-
-;; magit configuration
-(use-package magit)
-
 ;; auto-package-update lets you update your installed packages
-(use-package auto-package-update)
+(use-package auto-package-update
+  :defer t)
 
-(use-package exec-path-from-shell)
-
-;; On MacOS make GUI emacs load user environment
-(when (memq window-system '(mac ns x))
+(use-package exec-path-from-shell
+  :when (memq window-system '(mac ns x pgtk))
+  :config
+  (setq exec-path-from-shell-variables '("PATH" "MANPATH" "SSH_AGENT_PID" "SSH_AUTH_SOCK"))
   (exec-path-from-shell-initialize))
-
-;; Get ssh agent from user shell
-(exec-path-from-shell-copy-env "SSH_AGENT_PID")
-(exec-path-from-shell-copy-env "SSH_AUTH_SOCK")

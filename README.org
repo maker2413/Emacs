@@ -256,21 +256,6 @@ appropriate elisp files. I will cover how this is done further in this document.
    #+begin_src emacs-lisp
      (setq org-src-fontify-natively t)
      (setq org-confirm-babel-evaluate nil)
-
-     ;; Automatically tangle our Emacs.org config file when we save it
-     (defun org-babel-tangle-config ()
-       (when (or (string-equal (buffer-file-name)
-                               (expand-file-name "~/.config/emacs/README.org"))
-                 (string-equal (buffer-file-name)
-                               (expand-file-name "~/.config/emacs/exwm/README.org")))
-         ;; Dynamic scoping to the rescue
-         (let ((org-confirm-babel-evaluate nil))
-           (org-babel-tangle))))
-
-     ;; Run org-babel-tangle-config function after save of org file
-     (add-hook 'org-mode-hook
-               (lambda ()
-                 (add-hook 'after-save-hook #'org-babel-tangle-config)))
     #+end_src
 
     We can define our org-babel languages we want to support:
@@ -284,8 +269,7 @@ appropriate elisp files. I will cover how this is done further in this document.
     #+end_src
 
    I have started using the ~auto-tangle~ package to automatically tangle org
-   files. Since this is a newer addition I am trying out I still keep the above
-   example to ensure that my emacs config will always work:
+   files:
    #+begin_src emacs-lisp
      (use-package org-auto-tangle
        :hook (org-mode . org-auto-tangle-mode))
@@ -449,14 +433,16 @@ appropriate elisp files. I will cover how this is done further in this document.
     great one day (I hope). Check out their GitHub for a better idea of what it
     looks like: [[https://github.com/org-roam/org-roam-ui][GitHub]].
     #+begin_src emacs-lisp
-      (use-package org-roam-ui)
+      (use-package org-roam-ui
+        :defer t)
     #+end_src
 
 ** Weblorg Configuration
    The [[https://github.com/emacs-love/weblorg][weblorg]] package allows you to easily export org-mode files to a blog. I
    use it generate my blog: [[https://blog.ethancpost.com]]:
    #+begin_src emacs-lisp
-     (use-package weblorg)
+     (use-package weblorg
+       :defer t)
    #+end_src
 
 * Markdown Configurations
@@ -477,9 +463,9 @@ appropriate elisp files. I will cover how this is done further in this document.
                (lambda()
                  (setq tab-width 2)
                  (setq css-indent-offset 2)))
-     (add-hook 'css-mode-hook 'lsp)
+     (add-hook 'css-mode-hook #'lsp-deferred)
 
-     (add-hook 'html-mode-hook 'lsp)
+     (add-hook 'html-mode-hook #'lsp-deferred)
 
      ;; add support for "gohtml" files
      (setq web-mode-engines-alist
@@ -490,7 +476,7 @@ appropriate elisp files. I will cover how this is done further in this document.
                (lambda()
                  (setq tab-width 2)
                  (setq js-indent-level 2)))
-     (add-hook 'js-mode-hook 'lsp)
+     (add-hook 'js-mode-hook #'lsp-deferred)
 
      (use-package docker-compose-mode)
 
@@ -504,8 +490,6 @@ appropriate elisp files. I will cover how this is done further in this document.
 
      (use-package yasnippet)
 
-     (use-package jsonnet-mode)
-
      (use-package json-mode)
 
      (use-package mermaid-mode)
@@ -513,9 +497,6 @@ appropriate elisp files. I will cover how this is done further in this document.
      (use-package lua-mode)
 
      (use-package go-mode)
-
-     (use-package odin-mode
-       :vc (:url "https://github.com/mattt-b/odin-mode"))
 
      (use-package zig-mode)
 
@@ -542,6 +523,7 @@ appropriate elisp files. I will cover how this is done further in this document.
        :hook (lsp-mode . lsp-mode-setup)
        :init
        (setq lsp-keymap-prefix "C-;")
+       (setq read-process-output-max (* 1024 1024)) ;; 1MB for faster LSP JSON-RPC
        :config
        (lsp-enable-which-key-integration t))
 
@@ -558,7 +540,7 @@ appropriate elisp files. I will cover how this is done further in this document.
      ;; Set tab width and before-save-hook for go-mode
      (add-hook 'go-mode-hook
                (lambda ()
-                 (add-hook 'before-save-hook 'gofmt-before-save)
+                 (add-hook 'before-save-hook #'gofmt-before-save nil t)
                  (setq tab-width 4)
                  (setq indent-tabs-mode 1)))
    #+end_src
@@ -624,7 +606,7 @@ appropriate elisp files. I will cover how this is done further in this document.
               ("<tab>" . company-indent-or-complete-common))
        :custom
        (company-minimum-prefix-length 1)
-       (company-idle-delay 0.0))
+       (company-idle-delay 0.2))
 
      (use-package company-box
        :hook (company-mode . company-box-mode))
@@ -685,63 +667,18 @@ appropriate elisp files. I will cover how this is done further in this document.
         (require 'ess-julia))
     #+end_src
 
-*** Jsonnet Language Server
-    Since jsonnet isn't in the default list of available language servers for
-    ~lsp-mode~ I define my own that I found from [[https://github.com/jdbaldry/jsonnet-language-server/blob/main/editor/jsonnet-language-server.el][here]]:
-    #+begin_src emacs-lisp
-      ;; jsonnet-language-server -- LSP registration for Emacs lsp-mode.
-      ;; Commentary:
-      ;; Code:
-      (require 'jsonnet-mode)
-      (require 'lsp-mode)
-
-      (defcustom lsp-jsonnet-executable "jsonnet-language-server"
-        "Command to start the Jsonnet language server."
-        :group 'lsp-jsonnet
-        :risky t
-        :type 'file)
-
-      ;; Configure lsp-mode language identifiers.
-      (add-to-list 'lsp-language-id-configuration '(jsonnet-mode . "jsonnet"))
-      (add-to-list 'lsp-language-id-configuration '(jsonnet-mode . "libsonnet"))
-
-      ;; Register jsonnet-language-server with the LSP client.
-      (lsp-register-client
-       (make-lsp-client
-        :new-connection (lsp-stdio-connection (lambda () lsp-jsonnet-executable))
-        :activation-fn (lsp-activate-on (and "jsonnet" "libsonnet"))
-        :server-id 'jsonnet))
-
-      ;; Start the language server whenever jsonnet-mode is used.
-      (add-hook 'jsonnet-mode-hook #'lsp-deferred)
-
-      (provide 'jsonnet-language-server)
-      ;;; jsonnet-language-server.el ends here
-    #+end_src
-
-** Magit Configuration
-   The ~magit~ packages allows you to interact with git repositories and run all
-   you git commands without having to leave emacs:
-   #+begin_src emacs-lisp
-     ;; magit configuration
-     (use-package magit)
-   #+end_src
-
 * Misc Configuration
   This is just some minor tweaks that I have as well in my emacs config.
   #+begin_src emacs-lisp
     ;; auto-package-update lets you update your installed packages
-    (use-package auto-package-update)
+    (use-package auto-package-update
+      :defer t)
 
-    (use-package exec-path-from-shell)
-
-    ;; On MacOS make GUI emacs load user environment
-    (when (memq window-system '(mac ns x))
+    (use-package exec-path-from-shell
+      :when (memq window-system '(mac ns x pgtk))
+      :config
+      (setq exec-path-from-shell-variables '("PATH" "MANPATH" "SSH_AGENT_PID" "SSH_AUTH_SOCK"))
       (exec-path-from-shell-initialize))
-
-    ;; Get ssh agent from user shell
-    (exec-path-from-shell-copy-env "SSH_AGENT_PID")
-    (exec-path-from-shell-copy-env "SSH_AUTH_SOCK")
   #+end_src
 
 * EXWM Configuration
