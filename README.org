@@ -264,8 +264,7 @@ appropriate elisp files. I will cover how this is done further in this document.
        'org-babel-load-languages
        '((emacs-lisp . t)
          (shell . t)
-         (python . t)
-         (julia . t)))
+         (python . t)))
     #+end_src
 
    I have started using the ~auto-tangle~ package to automatically tangle org
@@ -662,9 +661,21 @@ appropriate elisp files. I will cover how this is done further in this document.
                            (setq-local lsp-enable-text-document-color nil)
                            (lsp-deferred)
                            (add-hook 'before-save-hook #'lsp-format-buffer nil t))))
+    #+end_src
 
-      (with-eval-after-load 'ob-julia
-        (require 'ess-julia))
+    I also use ~julia-vterm~ and ~ob-julia-vterm~ for an improved org-babel
+    experience:
+    #+begin_src emacs-lisp
+      (use-package julia-vterm
+        :hook (julia-mode . julia-vterm-mode))
+
+      (use-package ob-julia-vterm
+        :after (org julia-vterm vterm)
+        :config
+        (add-to-list 'org-babel-load-languages '(julia-vterm . t))
+        (org-babel-do-load-languages 'org-babel-load-languages org-babel-load-languages)
+        (defalias 'org-babel-execute:julia 'org-babel-execute:julia-vterm)
+        (defalias 'org-babel-variable-assignments:julia 'org-babel-variable-assignments:julia-vterm))
     #+end_src
 
 * Misc Configuration

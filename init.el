@@ -146,8 +146,7 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
  'org-babel-load-languages
  '((emacs-lisp . t)
    (shell . t)
-   (python . t)
-   (julia . t)))
+   (python . t)))
 
 (use-package org-auto-tangle
   :hook (org-mode . org-auto-tangle-mode))
@@ -425,8 +424,16 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
                      (lsp-deferred)
                      (add-hook 'before-save-hook #'lsp-format-buffer nil t))))
 
-(with-eval-after-load 'ob-julia
-  (require 'ess-julia))
+(use-package julia-vterm
+  :hook (julia-mode . julia-vterm-mode))
+
+(use-package ob-julia-vterm
+  :after (org julia-vterm vterm)
+  :config
+  (add-to-list 'org-babel-load-languages '(julia-vterm . t))
+  (org-babel-do-load-languages 'org-babel-load-languages org-babel-load-languages)
+  (defalias 'org-babel-execute:julia 'org-babel-execute:julia-vterm)
+  (defalias 'org-babel-variable-assignments:julia 'org-babel-variable-assignments:julia-vterm))
 
 ;; auto-package-update lets you update your installed packages
 (use-package auto-package-update
