@@ -278,7 +278,7 @@ appropriate elisp files. I will cover how this is done further in this document.
 
    I also like to auto display inline images after changes are made:
    #+begin_src emacs-lisp :exports none
-     (add-hook 'org-babel-after-execute-hook 'org-redisplay-inline-images)
+     (add-hook 'org-babel-after-execute-hook #'org-link-preview-refresh)
    #+end_src
 
 ** Org Bullets
@@ -490,8 +490,6 @@ appropriate elisp files. I will cover how this is done further in this document.
      (use-package yasnippet)
 
      (use-package json-mode)
-
-     (use-package mermaid-mode)
 
      (use-package lua-mode)
 

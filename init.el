@@ -153,7 +153,7 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 
 (setq org-auto-tangle-default t)
 
-(add-hook 'org-babel-after-execute-hook 'org-redisplay-inline-images)
+(add-hook 'org-babel-after-execute-hook #'org-link-preview-refresh)
 
 (use-package org-bullets
   :after org
@@ -311,8 +311,6 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
 (use-package yasnippet)
 
 (use-package json-mode)
-
-(use-package mermaid-mode)
 
 (use-package lua-mode)
 
