@@ -422,6 +422,21 @@ To create a file, visit it with C-x C-f and enter text in its buffer.
                      (lsp-deferred)
                      (add-hook 'before-save-hook #'lsp-format-buffer nil t))))
 
+(with-eval-after-load 'ob-julia-vterm
+  (defun my-ob-julia-vterm-softscope (orig &rest args)
+    (let ((runner (apply orig args)))
+      (setq runner
+            (replace-regexp-in-string
+             "include(\"\\([^\"]+\\)\")"
+             "include_string(REPL.softscope, Main, read(\"\\1\", String), \"\\1\")"
+             runner t))
+      (concat "import REPL;\n" runner)))
+
+  (advice-remove 'ob-julia-vterm-make-str-to-run
+                 #'my-ob-julia-vterm-softscope)
+  (advice-add 'ob-julia-vterm-make-str-to-run
+              :around #'my-ob-julia-vterm-softscope))
+
 (use-package julia-vterm
   :hook (julia-mode . julia-vterm-mode))
 

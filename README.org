@@ -659,6 +659,21 @@ appropriate elisp files. I will cover how this is done further in this document.
                            (setq-local lsp-enable-text-document-color nil)
                            (lsp-deferred)
                            (add-hook 'before-save-hook #'lsp-format-buffer nil t))))
+
+      (with-eval-after-load 'ob-julia-vterm
+        (defun my-ob-julia-vterm-softscope (orig &rest args)
+          (let ((runner (apply orig args)))
+            (setq runner
+                  (replace-regexp-in-string
+                   "include(\"\\([^\"]+\\)\")"
+                   "include_string(REPL.softscope, Main, read(\"\\1\", String), \"\\1\")"
+                   runner t))
+            (concat "import REPL;\n" runner)))
+
+        (advice-remove 'ob-julia-vterm-make-str-to-run
+                       #'my-ob-julia-vterm-softscope)
+        (advice-add 'ob-julia-vterm-make-str-to-run
+                    :around #'my-ob-julia-vterm-softscope))
     #+end_src
 
     I also use ~julia-vterm~ and ~ob-julia-vterm~ for an improved org-babel
